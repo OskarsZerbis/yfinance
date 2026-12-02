@@ -160,6 +160,42 @@ jobs:
           output: trivy-results.sarif
           exit-code: '0'
 
+      # The same scan once more, as JSON, so the next step can turn it into a table.
+      - name: Run Trivy JSON report
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          skip-setup-trivy: true
+          scan-type: fs
+          scan-ref: ${{ runner.temp }}/yfinance-scan
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          format: json
+          output: trivy-results.json
+          exit-code: '0'
+
+      # Show the findings on the run's Summary page, so nobody has to download a zip.
+      # jq is a small tool that reads JSON. Here it builds a Markdown table.
+      - name: Show Trivy findings in the run summary
+        if: ${{ !cancelled() && hashFiles('trivy-results.json') != '' }}
+        run: |
+          {
+            echo "## Trivy: known holes in Python packages (High and Critical)"
+            echo ""
+            jq -r '
+            [.Results[]?.Vulnerabilities[]?] as $v
+            | "**Critical: \([$v[] | select(.Severity == "CRITICAL")] | length)** · **High: \([$v[] | select(.Severity == "HIGH")] | length)**",
+              "",
+              (if ($v | length) == 0 then "No High or Critical holes found. ✅" else
+                "| Severity | Package | Installed | Fixed in | CVE | What it is |",
+                "| --- | --- | --- | --- | --- | --- |",
+                ($v | sort_by(.Severity) | .[] |
+                  "| \(.Severity) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion // "no fix yet") | [\(.VulnerabilityID)](\(.PrimaryURL // "")) | \((.Title // "") | gsub("\\|"; "/")) |")
+              end)
+            ' trivy-results.json
+            echo ""
+            echo "Full report: download **trivy-report** below, under Artifacts."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # SBOM = Software Bill of Materials: every package and version we installed,
       # like the ingredients list on food. CycloneDX is a common file format for it.
       - name: Generate the Python dependency SBOM
@@ -182,6 +218,7 @@ jobs:
           path: |
             trivy-report.txt
             trivy-results.sarif
+            trivy-results.json
             sbom.cdx.json
 
       # Our rule: High problems are only reported. A Critical problem turns this job red.
@@ -290,3 +327,24 @@ jobs:
           fail_action: false
           allow_issue_writing: false
           artifact_name: zap-report
+
+      # Show ZAP's warnings on the run's Summary page as a table.
+      # ZAP writes report_json.json next to the HTML report; jq turns it into Markdown.
+      - name: Show ZAP warnings in the run summary
+        if: ${{ !cancelled() && hashFiles('report_json.json') != '' }}
+        run: |
+          {
+            echo "## ZAP: warnings on the demo website"
+            echo ""
+            jq -r '
+            [.site[]?.alerts[]?] as $a
+            | if ($a | length) == 0 then "No warnings found. ✅" else
+                "| Risk | Warning | Places | How to fix |",
+                "| --- | --- | ---: | --- |",
+                ($a | sort_by(-(.riskcode | tonumber)) | .[] |
+                  "| \(.riskdesc | split(" ")[0]) | \(.name) | \(.count) | \(.solution | gsub("<[^>]*>"; " ") | gsub("[\\r\\n|]+"; " ") | gsub("  +"; " ") | ltrimstr(" ") | .[0:140]) |")
+              end
+            ' report_json.json
+            echo ""
+            echo "Full report: download **zap-report** below, under Artifacts, and open the .html file."
+          } >> "$GITHUB_STEP_SUMMARY"
