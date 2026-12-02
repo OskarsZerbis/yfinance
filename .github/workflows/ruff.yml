@@ -7,6 +7,9 @@ on:
       - dev
 jobs:
   ruff:
+    # Ruff checks the code style of yfinance itself. It is not part of the
+    # Security Lab, so it only runs in the original project, not in forks.
+    if: github.repository == 'ranaroussi/yfinance'
     runs-on: ubuntu-latest
     permissions:
       contents: read
