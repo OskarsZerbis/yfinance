@@ -12,6 +12,9 @@ permissions: {}
 
 jobs:
   zizmor:
+    # A clear name of its own. GitHub's Code scanning also makes a check called
+    # "zizmor", so the ruleset must ask for this exact name to avoid a mix-up.
+    name: zizmor - Workflow Scan
     runs-on: ubuntu-latest
     permissions:
       security-events: write # lets the first step put findings in the Security tab
