@@ -49,7 +49,7 @@ jobs:
       - name: Checkout repository
         # The long ID is a commit SHA. It points to one exact version of the action, and nobody
         # can change what it points to. "# v6.0.2" at the end is just a note for us.
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Download all old commits too. A key deleted last year is still in the history.
           fetch-depth: 0
@@ -114,7 +114,7 @@ jobs:
       sbom_artifact_id: ${{ steps.sbom.outcome == 'success' && steps.upload-trivy-report.outputs.artifact-id || '' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -271,7 +271,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
